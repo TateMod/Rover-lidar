@@ -1,0 +1,2 @@
+../Core/Src/motor_control.c:20:6:leftMotor	4
+../Core/Src/motor_control.c:50:6:rightMotor	2

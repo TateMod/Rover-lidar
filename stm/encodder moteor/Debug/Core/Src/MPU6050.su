@@ -1,0 +1,2 @@
+../Core/Src/MPU6050.c:76:9:MPU6050_init	32	static
+../Core/Src/MPU6050.c:95:9:MPU6050_data	72	static
