@@ -36,8 +36,8 @@ float gy = 0;
 float gz = 0;
 
 // ===== WIFI =====
-const char* ssid     = "Manor Mesh";
-const char* password = "2C@ts1D0g";
+const char* ssid     = "YOUR_WIFI_SSID";
+const char* password = "YOUR_WIFI_PASSWORD";
 
 // ===== NTP =====
 const char* ntpServer = "pool.ntp.org";
