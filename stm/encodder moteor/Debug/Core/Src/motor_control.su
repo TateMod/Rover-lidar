@@ -1,2 +1,3 @@
-../Core/Src/motor_control.c:20:6:leftMotor	24	static
-../Core/Src/motor_control.c:50:6:rightMotor	16	static
+../Core/Src/motor_control.c:22:6:command	16	static
+../Core/Src/motor_control.c:34:6:leftMotor	24	static
+../Core/Src/motor_control.c:64:6:rightMotor	16	static

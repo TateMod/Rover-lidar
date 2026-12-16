@@ -122,8 +122,8 @@ if (rightPWM < 20 && rightPWM > - 20){
 }
 
 
-Serial.println(leftPWM);
-Serial.println(rightPWM);
+//Serial.println(leftPWM);
+//Serial.println(rightPWM);
 
 uint8_t motorData[2];
   motorData[0] = (int8_t)leftPWM;

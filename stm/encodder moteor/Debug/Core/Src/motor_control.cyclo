@@ -1,2 +1,3 @@
-../Core/Src/motor_control.c:20:6:leftMotor	4
-../Core/Src/motor_control.c:50:6:rightMotor	2
+../Core/Src/motor_control.c:22:6:command	1
+../Core/Src/motor_control.c:34:6:leftMotor	4
+../Core/Src/motor_control.c:64:6:rightMotor	2

@@ -36,8 +36,8 @@ float gy = 0;
 float gz = 0;
 
 // ===== WIFI =====
-const char* ssid     = "YOUR_WIFI_SSID";
-const char* password = "YOUR_WIFI_PASSWORD";
+const char* ssid = "Manor Mesh";
+const char* password = "2C@ts1D0g";
 
 // ===== NTP =====
 const char* ntpServer = "pool.ntp.org";
@@ -57,11 +57,27 @@ String getTimeString() {
   strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", &timeinfo);
   return String(buf);
 }
+void sendSTMdata(int16_t left_pwm, int16_t right_pwm){
+  
+  uint8_t header = 0xAA;
+  // Suppose val is an int16_t from -255 to 255
+  uint8_t R_lo = (uint8_t)(right_pwm & 0xFF);         // bottom 8 bits
+  uint8_t R_hi = (uint8_t)((right_pwm >> 8) & 0xFF);  // top 8 bits
+
+  uint8_t L_lo = (uint8_t)(left_pwm & 0xFF);         // bottom 8 bits
+  uint8_t L_hi = (uint8_t)((left_pwm >> 8) & 0xFF);  // top 8 bits
+
+  // Using header 0xAA and 4 data bytes (L_lo, L_hi, R_lo, R_hi)
+  uint8_t csum = (uint8_t)(header ^ L_lo ^ L_hi ^ R_lo ^ R_hi);
+
+  uint8_t pkt[6] = { header, L_lo, L_hi, R_lo, R_hi, csum };
+  Serial2.write(pkt, sizeof(pkt));
+}
 
 void reciveSTMdata() {
   // Non-blocking 46-byte packet check: 0xAB header + 11 floats (44 bytes) + 1 XOR checksum byte
   while (Serial2.available() > 0) {
-    if (Serial2.peek() == 0xAB) {
+    if (Serial2.peek() == 0x55) {
       if (Serial2.available() < 46) {
         return; // Wait for full 46-byte packet
       }
@@ -259,17 +275,22 @@ void loop() {
   server.handleClient();
 
   if (radio.available()) {
+   // Serial.println("RX packet");
     int8_t motorData[2];
     radio.read(&motorData, sizeof(motorData)); // Should be 2 bytes
+    Serial.print("L: 0x"); Serial.print((uint8_t)leftPWM, HEX);
+  Serial.print(" R: 0x"); Serial.println((uint8_t)rightPWM, HEX);
 
     leftPWM = motorData[0];
     rightPWM = motorData[1];
-    Serial.println(leftPWM);
-    Serial.println(rightPWM);
-    // FIXED: Sent out via Serial2 instead of Serial (USB)
-    Serial2.write(0xAA);          // sync/header byte
-    Serial2.write((uint8_t)leftPWM);       // goes to STM32 UART2
-    Serial2.write((uint8_t)rightPWM);      // goes to STM32 UART2
+    sendSTMdata(leftPWM, rightPWM);
+
+    //Serial.println(leftPWM);
+    //Serial.println(rightPWM);
+
+   
+
+
   }
 
   reciveSTMdata();

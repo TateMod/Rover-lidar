@@ -17,6 +17,20 @@
 #define MAX_COMPARE 255//ARR counter value
 // mogth need to tie movmemnt insted from pwm to encoder vlaues
 
+
+
+void command(int8_t direction){
+
+
+
+
+
+
+}
+
+
+
+
 void leftMotor(int leftPWM){
 	uint32_t duty;
 	//check - or + to determin direaction

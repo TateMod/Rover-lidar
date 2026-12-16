@@ -24,7 +24,10 @@
 #include "motor_control.h"
 #include "encoders.h"
 #include "MPU6050.h"
+#include "UART_recive.h"
+#include "stm_send.h"
 #include <string.h>
+#include "intr_commands.h"
 
 /* USER CODE END Includes */
 
@@ -73,6 +76,10 @@ static void MX_I2C1_Init(void);
 
 uint16_t distance_mm = 0;
 uint8_t tofStatus = 0;
+
+volatile uint8_t rx_byte = 0;
+volatile uint32_t rx_count = 0;
+
 /* USER CODE END 0 */
 
 /**
@@ -115,16 +122,21 @@ int main(void)
   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_2);
 
+  command_start_rx();
+
   //int pulse = 0;
-  uint8_t header;
-  uint8_t rawByte;
-  int8_t leftPWM;
-  int8_t rightPWM;
-  uint8_t TXheader = 0xAB;
+
+
+  int16_t leftPWM = 0, rightPWM = 0;
+  int16_t speed = 100;    //hcange this
+
   float ax = 0.0f, ay = 0.0f, az = 0.0f;
   float gx = 0.0f, gy = 0.0f, gz = 0.0f;
 
-  MPU6050_init();
+  uint8_t TXheader = 0x55; // Match your ESP32 telemetry parser header
+  //MPU6050_init();
+  static uint32_t last_tx_tick = 0;
+
 
 
 
@@ -137,13 +149,39 @@ int main(void)
   while (1)
   {
 
-	  MPU6050_data(&ax, &ay, &az, &gx, &gy, &gz);
-	  HAL_Delay(20);
-
-	  read_encoders();
 
 
 
+/*
+
+	  while (1) {
+	    if (__HAL_UART_GET_FLAG(&huart2, UART_FLAG_ORE)) {
+	      __HAL_UART_CLEAR_OREFLAG(&huart2);
+	    }
+
+	    if (HAL_UART_Receive(&huart2, &rx_byte, 1, 5) == HAL_OK) {
+	      rx_count++;
+	      HAL_UART_Transmit(&huart2, &rx_byte, 1, 5);
+	    }
+	  }
+
+*/
+
+
+
+	  //recive commands
+	  cmd = command_recive();//command form esp
+
+	  //command motors
+	  motors_PWM(cmd, speed, &leftPWM, &rightPWM);
+	  leftMotor(leftPWM);
+	  rightMotor(rightPWM);
+
+
+	  //read encoders
+
+	  //read_encoders();
+	 //odmetry
 	  float L_dist = get_L_distance();
 	  float R_dist = get_R_distance();
 	  process_encoders();
@@ -151,38 +189,23 @@ int main(void)
 	  float Y = get_y();
 	  float theta =  get_theta();
 
+	  //read imu
+	   MPU6050_data(&ax, &ay, &az, &gx, &gy, &gz);
 
 
 
-	  // Example binary packet: 1 header byte + 11 floats (44 bytes) + 1 checksum byte = 46 bytes
-	  uint8_t pkt[46];
-	  float imu_vals[6] = {ax, ay, az, gx, gy, gz};
-	  float odo_vals[5] = {R_dist, L_dist, X, Y, theta};
 
-	  pkt[0] = TXheader;
-	  memcpy(&pkt[1], odo_vals, sizeof(odo_vals));          // 20 bytes
-	  memcpy(&pkt[21], imu_vals, sizeof(imu_vals));        // 24 bytes
+	  // intervaled send to esp
+	  if ((HAL_GetTick() - last_tx_tick) >= 100U) {
+	    last_tx_tick = HAL_GetTick();
+	    telementary(TXheader, ax, ay, az, gx, gy, gz,
+	                R_dist, L_dist, X, Y, theta);
 
-	  uint8_t csum = 0;
-	  for (int i = 0; i < 45; i++) {
-	  	    csum ^= pkt[i];
 	  }
-	  pkt[45] = csum;
 
-	  HAL_UART_Transmit(&huart2, pkt, sizeof(pkt), 100);
 
-	  uint8_t cmd_buf[2];
-	  if (HAL_UART_Receive(&huart2, &header, 1, 0) == HAL_OK && header == 0xAA) {
-	    if (HAL_UART_Receive(&huart2, cmd_buf, 2, 10) == HAL_OK) {
-	       leftPWM = (int8_t)cmd_buf[0];
-	  	      // int rightPWM = rxByte;
-	       rightPWM = (int8_t)cmd_buf[1];
 
-	       leftMotor(leftPWM);
-	       rightMotor(rightPWM);
-	       HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);// watch for debuggin
-	     }
-	  }
+
 
 
 
