@@ -116,6 +116,32 @@ uint8_t MPU6050_data(float *accel_x, float *accel_y, float *accel_z, float *gyro
 }
 
 
+float heading_deg = 0.0f;        // integrated yaw angle
+float heading_bias = 0.0f;       // gyro Z reading when still, deg/s
+static uint32_t heading_last_ms = 0;
+
+void heading_calibrate(void){    // robot must be still
+  float ax, ay, az, gx, gy, gz, sum = 0.0f;
+  int n = 0;
+  for (int i = 0; i < 500; i++){
+    if (MPU6050_data(&ax,&ay,&az,&gx,&gy,&gz)) { sum += gz; n++; }
+    HAL_Delay(2);
+  }
+  if (n) heading_bias = sum / n;
+  heading_deg = 0.0f;
+  heading_last_ms = HAL_GetTick();
+}
+
+void heading_update(void){       // call once per 20 ms loop
+  float ax, ay, az, gx, gy, gz;
+  uint32_t now = HAL_GetTick();
+  float dt = (now - heading_last_ms) * 0.001f;
+  heading_last_ms = now;
+  if (!MPU6050_data(&ax,&ay,&az,&gx,&gy,&gz)) return;
+  heading_deg += (gz - heading_bias) * dt;
+}
+
+
 /*
 void MPU6050_data(float *accel_x, float *accel_y, float *accel_z, float *gyro_x, float *gyro_y, float *gyro_z){
 uint8_t buf[14];// reads 14 bytes (everything)

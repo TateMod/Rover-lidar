@@ -1,2 +1,4 @@
 ../Core/Src/MPU6050.c:76:9:MPU6050_init	3
 ../Core/Src/MPU6050.c:95:9:MPU6050_data	1
+../Core/Src/MPU6050.c:123:6:heading_calibrate	4
+../Core/Src/MPU6050.c:135:6:heading_update	2

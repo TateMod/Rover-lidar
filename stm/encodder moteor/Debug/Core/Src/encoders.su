@@ -1,7 +1,7 @@
-../Core/Src/encoders.c:27:6:read_encoders	16	static
-../Core/Src/encoders.c:50:7:get_L_distance	4	static
-../Core/Src/encoders.c:51:7:get_R_distance	4	static
-../Core/Src/encoders.c:65:6:process_encoders	8	static
-../Core/Src/encoders.c:94:7:get_x	4	static
-../Core/Src/encoders.c:95:7:get_y	4	static
-../Core/Src/encoders.c:96:7:get_theta	4	static
+../Core/Src/encoders.c:30:6:read_encoders	16	static
+../Core/Src/encoders.c:57:7:get_L_distance	4	static
+../Core/Src/encoders.c:58:7:get_R_distance	4	static
+../Core/Src/encoders.c:75:6:process_encoders	8	static
+../Core/Src/encoders.c:109:7:get_x	4	static
+../Core/Src/encoders.c:110:7:get_y	4	static
+../Core/Src/encoders.c:111:7:get_theta	4	static

@@ -21,4 +21,7 @@ float get_R_distance(void);
 float get_x(void);
 float get_y(void);
 float get_theta(void);
+
+extern float L_speed_ticks_per_sec;
+extern float R_speed_ticks_per_sec;
 #endif /* SRC_ENCODERS_H_ */

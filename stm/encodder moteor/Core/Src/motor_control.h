@@ -1,21 +1,13 @@
-/*
- * motor_control.h
- *
- *  Created on: 29 Jul 2026
- *      Author: tate
- */
+#ifndef MOTOR_CONTROL_H
+#define MOTOR_CONTROL_H
 
-#ifndef SRC_MOTOR_CONTROL_H_
-#define SRC_MOTOR_CONTROL_H_
-#include "main.h"   // pulls in HAL driver + GPIOB/htim3 types via stm32f4xx_hal.h
-extern TIM_HandleTypeDef htim3;
+#include <stdbool.h>
+#include <stdint.h>
 
+bool testing(bool trigger, int leftPWM, int rightPWM, uint32_t time);
 void leftMotor(int leftPWM);
 void rightMotor(int rightPWM);
 
 
 
-
-
-
-#endif /* SRC_MOTOR_CONTROL_H_ */
+#endif /* MOTOR_CONTROL_H */

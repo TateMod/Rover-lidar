@@ -1,3 +1,4 @@
-../Core/Src/motor_control.c:22:6:command	16	static
-../Core/Src/motor_control.c:34:6:leftMotor	24	static
-../Core/Src/motor_control.c:64:6:rightMotor	16	static
+../Core/Src/motor_control.c:31:13:set_status_led	16	static
+../Core/Src/motor_control.c:39:6:testing	32	static
+../Core/Src/motor_control.c:74:6:leftMotor	24	static
+../Core/Src/motor_control.c:105:6:rightMotor	24	static

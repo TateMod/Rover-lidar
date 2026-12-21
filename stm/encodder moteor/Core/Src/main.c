@@ -28,6 +28,10 @@
 #include "stm_send.h"
 #include <string.h>
 #include "intr_commands.h"
+#include"button_Dbug.h"
+#include "PID.h"
+#include <stdio.h>
+#include"robot_state.h"
 
 /* USER CODE END Includes */
 
@@ -56,7 +60,37 @@ TIM_HandleTypeDef htim3;
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
+PID_t left_speed_pid = {
+	 .ff_offset = 56.3f,
+	 .ff_gain= 0.0167f,
+     .Kp = 0.01f,
+	 .Kd = 0.00f,
+	 .Ki = 0.02f,
+	 .integral = 0.0f,
+	 .prev_measurement = 0.0f,
+     .output = 0.0f,
+	 .out_min = 0.0f,
+	 .out_max = 255.0f,
+     .goal = 0.0f,
+     .target = 0.0f,          // was 1200.0f
+     .ramp_rate = 12000.0f,
+ };
 
+PID_t right_speed_pid = {
+	 .ff_offset = 43.2f,
+	 .ff_gain = 0.0194f,
+     .Kp = 0.01f,//35    0.28
+	 .Kd = 0.00f,//0.02  0.008
+	 .Ki = 0.02f,
+	 .integral = 0.00f,
+	 .prev_measurement = 0.0f,
+     .output = 0.0f,
+	 .out_min = 0.0f,
+	 .out_max = 255.0f,
+     .goal = 0.0f,
+     .target = 0.0f,          // was 1200.0f
+     .ramp_rate = 12000.0f,
+ };
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -123,21 +157,15 @@ int main(void)
   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_2);
 
   command_start_rx();
+  robot_init();
+  MPU6050_init();
+  HAL_Delay(100);
+  heading_calibrate();
 
   //int pulse = 0;
-
-
-  int16_t leftPWM = 0, rightPWM = 0;
-  int16_t speed = 100;    //hcange this
-
-  float ax = 0.0f, ay = 0.0f, az = 0.0f;
-  float gx = 0.0f, gy = 0.0f, gz = 0.0f;
+  uint32_t last_pid_tick = 0;
 
   uint8_t TXheader = 0x55; // Match your ESP32 telemetry parser header
-  //MPU6050_init();
-  static uint32_t last_tx_tick = 0;
-
-
 
 
 
@@ -148,6 +176,48 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+      button_press();
+
+      if ((HAL_GetTick() - last_pid_tick) >= 20U) {
+          last_pid_tick = HAL_GetTick();
+
+          heading_update(); //reads imu aswell
+
+          read_encoders();
+          process_encoders();
+
+          robot_update(dt / 1000.0f);      // no if (motors_on) around it
+
+          char msg[128];
+          int n = snprintf(msg, sizeof(msg),
+        		  	  	  ">target:%d\n>left:%d\n>right:%d\n>heading:%d\n",
+                           (int)left_speed_pid.target,
+                           (int)L_speed_ticks_per_sec,
+                           (int)R_speed_ticks_per_sec,
+						   (int)heading_deg);
+          HAL_UART_Transmit(&huart2, (uint8_t*)msg, (uint16_t)n, 15);
+      }
+
+      if (button_is_latched()) {
+          if (robot_state() == ST_IDLE) robot_drive(2400.0f, 2400.0f);
+      } else if (robot_state() == ST_DRIVE) {
+          robot_stop();
+      }
+
+	  //read encoders
+
+
+	 //odmetry
+
+	  float L_dist = get_L_distance();
+	  float R_dist = get_R_distance();
+
+
+
+
+	  float X =  get_x();
+	  float Y = get_y();
+	  float theta =  get_theta();
 
 
 
@@ -168,33 +238,24 @@ int main(void)
 */
 
 
-
+//this is needed for remote
 	  //recive commands
-	  cmd = command_recive();//command form esp
+	//  cmd = command_recive();//command form esp
 
 	  //command motors
-	  motors_PWM(cmd, speed, &leftPWM, &rightPWM);
-	  leftMotor(leftPWM);
-	  rightMotor(rightPWM);
+	  //motors_PWM(cmd, speed, &leftPWM, &rightPWM);
+	  //leftMotor(leftPWM);
+	  //rightMotor(rightPWM);
 
+// to this here
 
-	  //read encoders
-
-	  //read_encoders();
-	 //odmetry
-	  float L_dist = get_L_distance();
-	  float R_dist = get_R_distance();
-	  process_encoders();
-	  float X =  get_x();
-	  float Y = get_y();
-	  float theta =  get_theta();
 
 	  //read imu
-	   MPU6050_data(&ax, &ay, &az, &gx, &gy, &gz);
+	   //MPU6050_data(&ax, &ay, &az, &gx, &gy, &gz);
 
 
-
-
+//this did work btw commented out so i can jsut plot pid stuff
+/*
 	  // intervaled send to esp
 	  if ((HAL_GetTick() - last_tx_tick) >= 100U) {
 	    last_tx_tick = HAL_GetTick();
@@ -204,7 +265,7 @@ int main(void)
 	  }
 
 
-
+*/
 
 
 
@@ -326,15 +387,15 @@ static void MX_TIM1_Init(void)
   htim1.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim1.Init.RepetitionCounter = 0;
   htim1.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
-  sConfig.EncoderMode = TIM_ENCODERMODE_TI1;
+  sConfig.EncoderMode = TIM_ENCODERMODE_TI12;
   sConfig.IC1Polarity = TIM_ICPOLARITY_RISING;
   sConfig.IC1Selection = TIM_ICSELECTION_DIRECTTI;
   sConfig.IC1Prescaler = TIM_ICPSC_DIV1;
-  sConfig.IC1Filter = 0;
+  sConfig.IC1Filter = 5;
   sConfig.IC2Polarity = TIM_ICPOLARITY_RISING;
   sConfig.IC2Selection = TIM_ICSELECTION_DIRECTTI;
   sConfig.IC2Prescaler = TIM_ICPSC_DIV1;
-  sConfig.IC2Filter = 0;
+  sConfig.IC2Filter = 5;
   if (HAL_TIM_Encoder_Init(&htim1, &sConfig) != HAL_OK)
   {
     Error_Handler();
@@ -375,15 +436,15 @@ static void MX_TIM2_Init(void)
   htim2.Init.Period = 4294967295;
   htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
-  sConfig.EncoderMode = TIM_ENCODERMODE_TI1;
+  sConfig.EncoderMode = TIM_ENCODERMODE_TI12;
   sConfig.IC1Polarity = TIM_ICPOLARITY_RISING;
   sConfig.IC1Selection = TIM_ICSELECTION_DIRECTTI;
   sConfig.IC1Prescaler = TIM_ICPSC_DIV1;
-  sConfig.IC1Filter = 0;
+  sConfig.IC1Filter = 5;
   sConfig.IC2Polarity = TIM_ICPOLARITY_RISING;
   sConfig.IC2Selection = TIM_ICSELECTION_DIRECTTI;
   sConfig.IC2Prescaler = TIM_ICPSC_DIV1;
-  sConfig.IC2Filter = 0;
+  sConfig.IC2Filter = 5;
   if (HAL_TIM_Encoder_Init(&htim2, &sConfig) != HAL_OK)
   {
     Error_Handler();
@@ -532,6 +593,12 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : PA10 */
+  GPIO_InitStruct.Pin = GPIO_PIN_10;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 

@@ -14,6 +14,9 @@ int16_t L_delta =0;
 static int16_t L_old_count = 0;
 static int32_t L_total_count = 0;
 static float L_distance = 0.0f;
+//timing initlise
+static uint32_t prev_time = 0;
+uint32_t dt = 0;
 
 int16_t R_delta = 0;
 static int16_t R_old_count = 0;
@@ -30,7 +33,7 @@ void read_encoders(){
 	int16_t L_count = (int16_t)__HAL_TIM_GET_COUNTER(&htim1);
 	int16_t R_count = (int16_t)__HAL_TIM_GET_COUNTER(&htim2);
 
-	L_delta = -(int16_t)(L_count - L_old_count);
+	L_delta = (int16_t)(L_count - L_old_count);// was inverted
 	L_old_count = L_count;
 	L_total_count += L_delta;
 	L_distance = L_total_count * DIST_PER_COUNT_MM;
@@ -39,6 +42,10 @@ void read_encoders(){
 	R_old_count = R_count;
 	R_total_count += R_delta;
 	R_distance = R_total_count * DIST_PER_COUNT_MM;
+	//timing
+	uint32_t now = HAL_GetTick();//get current time
+	dt = now - prev_time;//time block
+	prev_time = now;//perv starting time
 
     //char buf[16];
    // int len = sprintf(buf, "%ld\r\n", total_count);
@@ -61,6 +68,9 @@ float diffrence_L = 0.0f; // start at 0
 float prev_L = 0.0f; // starting at 0
 float diffrence_R = 0.0f; // start at 0
 float prev_R = 0.0f; // starting at 0
+
+float L_speed_ticks_per_sec = 0.0f;
+float R_speed_ticks_per_sec = 0.0f;
 
 void process_encoders(){
 
@@ -85,6 +95,11 @@ void process_encoders(){
 
 		prev_L = L_distance;
 		prev_R = R_distance;
+
+		if (dt > 0) {
+		    L_speed_ticks_per_sec = ((float)L_delta * 1000.0f) / (float)dt;
+		    R_speed_ticks_per_sec = ((float)R_delta * 1000.0f) / (float)dt;
+		}
 
 
 // consaoly accumlateding needs to fix so changed to orignal ignirng ai
