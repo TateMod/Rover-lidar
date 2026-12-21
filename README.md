@@ -17,9 +17,7 @@ imu/encoder fusion next
 waiting for raspi 5 4gb to arrive to test out rp-lidar then run ros2 and high level state-machine for layered control, swapping out esp for raspi
 
 
-currently:
-testing odometry from encoder and imus and its accuracy seeing live data via local site hosted from esp32
-wrote a MPU6050 driver from scratch scaled accell to 2-+g and gyro 250/s at 44hz(accel), 42hz(gyro)
+
 
 # forward back:
 
